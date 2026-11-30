@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace WEM\GeoDataBundle\Model;
 
+use Contao\Model\Collection;
 use Contao\StringUtil;
 use WEM\UtilsBundle\Model\Model as CoreModel;
 
@@ -22,9 +23,18 @@ class Map extends CoreModel
 {
     public const GEOCODING_PROVIDER_NOMINATIM = 'nominatim';
 
+    public const GEOCODING_PROVIDERS = [
+        self::GEOCODING_PROVIDER_NOMINATIM,
+    ];
+
     public const MAP_PROVIDER_GMAP = 'gmaps';
 
     public const MAP_PROVIDER_LEAFLET = 'leaflet';
+
+    public const MAP_PROVIDERS = [
+        self::MAP_PROVIDER_LEAFLET,
+        self::MAP_PROVIDER_GMAP,
+    ];
 
     /**
      * Table name.
@@ -66,5 +76,36 @@ class Map extends CoreModel
         }
 
         return $r;
+    }
+
+    /**
+     * Retrieve map locations
+     * 
+     * @return Collection
+     */
+    public function getMapItems(array $config = []): ?Collection
+    {
+        $config['pid'] = $this->id;
+
+        return MapItem::findItems($config);
+    }
+
+    /**
+     * Retrieve import pattern
+     * 
+     * @return array
+     */
+    public function getImportPattern(): array
+    {
+        $arrPattern = [];
+
+        // Preformat Pattern (key = File column, value = DB Column)
+        foreach (StringUtil::deserialize($this->excelPattern) as $c) {
+            $arrPattern[$c['value']] = $c['key'];
+        }
+
+        ksort($arrPattern);
+
+        return $arrPattern;
     }
 }

@@ -1,0 +1,37 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: true
+
+  WEM\GeoDataBundle\:
+    resource: ../src/
+    exclude: ../src/{ContaoManager,DependencyInjection,Model}
+
+  wem.geodata.service.google_maps:
+    class: WEM\GeoDataBundle\Service\GoogleMaps
+
+  wem.geodata.service.leaflet:
+    class: WEM\GeoDataBundle\Service\Leaflet
+
+  wem.geodata.service.nominatim:
+    class: WEM\GeoDataBundle\Service\Nominatim
+            
+  WEM\GeoDataBundle\Migration\M202307170826_MultiCategories:
+    arguments:
+      $connection: '@database_connection'
+    tags:
+      - { name: contao.migration, priority: 0 }
+
+  WEM\GeoDataBundle\Migration\M202307181508_DefaultMapCategory:
+    arguments:
+      $connection: '@database_connection'
+    tags:
+      - { name: contao.migration, priority: 0 }
+
+  WEM\GeoDataBundle\Migration\M202410251433_EncodeMapProviderGmapKey:
+    arguments:
+      $connection: '@database_connection'
+      $encryption: '@wem.encryption_util'
+    tags:
+      - { name: contao.migration, priority: 0 }

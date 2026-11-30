@@ -1,0 +1,11 @@
+<?php 
+	if ($this->doNotAddItemsToContaoSearch) {
+		$this->extend('block_unsearchable'); 
+	} else {
+		$this->extend('block_searchable'); 
+	}
+?>
+
+<?php $this->block('content'); ?>
+<?= $this->item ?>
+<?php $this->endblock(); ?>

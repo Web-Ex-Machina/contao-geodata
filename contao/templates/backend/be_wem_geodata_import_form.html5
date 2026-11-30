@@ -1,0 +1,79 @@
+<div id="tl_buttons">
+    <a href="<?= $this->backButtonHref ?>" class="header_back" title="'<?= $this->backButtonTitle ?>" accesskey="b"><?= $this->backButtonLabel ?></a>
+</div>
+    <?= Contao\Message::generate() ?>
+<form action="<?= $this->formAction ?>" id="<?= $this->formId ?>" class="tl_form" method="post" enctype="multipart/form-data" data-turbo="false">
+    <div class="tl_formbody_edit">
+        <input type="hidden" name="FORM_SUBMIT" value="<?= $this->formId ?>">
+        <input type="hidden" name="REQUEST_TOKEN" value="<?= $this->formRequestToken ?>">
+        <input type="hidden" name="MAX_FILE_SIZE" value="<?= $this->formMaxFileSize ?>">
+
+        <fieldset class="tl_tbox nolegend">
+            <div class="widget">
+              <h3><?= $this->widgetUploadTitle ?></h3>
+              <?= $this->widgetUploadContent ?>
+              <?php if('' !== $this->widgetUploadHelp): ?>
+                <p class="tl_help tl_tip"><?= $this->widgetUploadHelp ?></p>
+              <?php endif ?>
+            </div>     
+
+            <div class="widget">
+                <h3><?= $this->widgetSettingsTitle ?></h3>
+                <label for="update_existing_items">
+                    <input type="checkbox" name="update_existing_items" <?= $this->widgetSettingsUpdateChecked ? 'checked' : '' ?>>
+                    <?= $this->widgetSettingsUpdateLabel ?>
+                </label>
+                <br />
+                <label for="delete_existing_items_not_in_import_file">
+                    <input type="checkbox" name="delete_existing_items_not_in_import_file" <?= $this->widgetSettingsDeleteChecked ? 'checked' : '' ?>>
+                    <?= $this->widgetSettingsDeleteLabel ?>
+                </label>
+            </div>
+        </fieldset>
+    </div>
+
+    <div class="tl_formbody_submit">
+        <div class="tl_submit_container">
+          <input type="submit" name="save" id="save" class="tl_submit" accesskey="s" value="<?= $this->formSubmitValue ?>">
+        </div>
+    </div>
+
+    <fieldset class="tl_tbox nolegend">
+        <div class="widget">
+        <h3><?= $this->importExampleTitle ?></h3>
+            <table class="wem_geodata_import_table">
+                <thead>
+                    <tr><?= $this->importExampleTh ?></tr>
+                </thead>
+                <tbody>
+                    <?php foreach($this->importExampleTd as $td): ?>
+                    <tr><?= implode('', $td) ?></tr>
+                    <?php endforeach ?>
+                </tbody>
+            </table>
+            <br />
+            <a class="tl_submit" href="<?= $this->downloadSampleButtonHref ?>" title="<?= $this->downloadSampleButtonTitle ?>">
+                <?= $this->downloadSampleButtonLabel ?>
+            </a>
+        </div>
+    </fieldset>
+
+    <fieldset class="tl_tbox nolegend">
+        <div class="widget">
+        <h3><?= $this->importListCountriesTitle ?></h3>
+        <table class="wem_geodata_import_table">
+            <thead>
+                <tr>
+                    <th>ISOCode</th>
+                    <th><?= $this->importListCountriesNameCurrentLanguage ?></th>
+                    <th><?= $this->importListCountriesNameEnglish ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?= $this->importListCountries ?>
+            </tbody>
+        </table>
+        </div>
+    </fieldset>
+
+</form>

@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace WEM\GeoDataBundle\Model;
 
-use WEM\GeoDataBundle\Classes\Util;
 use WEM\UtilsBundle\Model\Model as CoreModel;
 
 /**
@@ -40,7 +39,7 @@ class MapItemCategory extends CoreModel
         $mapItem = MapItem::findById($this->pid);
 
         if ($mapItem) {
-            Util::refreshMapItemCategoriesField($mapItem, [$this->category]);
+            $mapItem->refreshCategories([$this->category]);
         }
 
         return parent::delete();

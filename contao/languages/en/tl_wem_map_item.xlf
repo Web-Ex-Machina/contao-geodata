@@ -1,0 +1,246 @@
+<?xml version="1.0" ?><xliff version="1.1">
+  <file datatype="php" original="system/modules/wem-contao-locations/languages/en/tl_wem_map_item.php" source-language="en" target-language="en">
+    <body>
+    	<trans-unit id="tl_wem_map_item.location_legend">
+				<source>Global informations</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.title.0">
+				<source>Title</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.title.1">
+				<source>Enter the map title</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.category.0">
+				<source>Category</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.category.1">
+				<source>Select the location category</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.categories.0">
+				<source>Categories</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.categories.1">
+				<source>Select the location categories</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.published.0">
+				<source>Publish</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.published.1">
+				<source>Check to display the location on the frontend map</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.publishedAt.0">
+				<source>Show from</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.publishedAt.1">
+				<source>If you want to prevent the element from showing on the website before a certain date/time, you can enter it here. Otherwise leave the field blank.</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.publishedUntil.0">
+				<source>Show until</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.publishedUntil.1">
+				<source>If you want to prevent the element from showing on the website after a certain date/time, you can enter it here. Otherwise leave the field blank.</source>
+			</trans-unit>
+
+			<trans-unit id="tl_wem_map_item.coords_legend">
+				<source>Coordinates</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.lat.0">
+				<source>Latitude</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.lat.1">
+				<source>Enter the location latitude</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.lng.0">
+				<source>Longitude</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.lng.1">
+				<source>Enter the location longitude</source>
+			</trans-unit>
+
+			<trans-unit id="tl_wem_map_item.street_legend">
+				<source>Postal address</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.street.0">
+				<source>Street</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.street.1">
+				<source>Enter the location street</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.postal.0">
+				<source>Postal</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.postal.1">
+				<source>Enter the location postal code</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.city.0">
+				<source>City</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.city.1">
+				<source>Enter the location city</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.admin_lvl_1.0">
+				<source>Region</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.admin_lvl_1.1">
+				<source>Enter the location region</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.admin_lvl_2.0">
+				<source>County</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.admin_lvl_2.1">
+				<source>Enter the location county</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.admin_lvl_3.0">
+				<source>District</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.admin_lvl_3.1">
+				<source>Enter the location district</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.country.0">
+				<source>Country</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.country.1">
+				<source>Enter the location country</source>
+			</trans-unit>
+
+			<trans-unit id="tl_wem_map_item.contact_legend">
+				<source>Contact Data</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.phone.0">
+				<source>Phone</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.phone.1">
+				<source>Enter the location phone number</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.email.0">
+				<source>Email</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.email.1">
+				<source>Enter the location mail address</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.website.0">
+				<source>Website</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.website.1">
+				<source>Enter the location website URL</source>
+			</trans-unit>
+
+			<trans-unit id="tl_wem_map_item.attributes_legend">
+				<source>Attributes</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.attributes.0">
+				<source>Location attributes</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.attributes.1">
+				<source>Manage the location attributes</source>
+			</trans-unit>
+
+			<trans-unit id="tl_wem_map_item.import.0">
+				<source>Import</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.import.1">
+				<source>Import locations in this map</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.source.0">
+				<source>File</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.source.1">
+				<source>Select the Excel File with your locations</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.downloadSampleBTTitle">
+				<source>Download a sample file as example</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.downloadSampleBT">
+				<source>Download a sample file as example</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.export.0">
+				<source>Export</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.export.1">
+				<source>Export locations from this map</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.export_form.0">
+				<source>Export</source>
+				<target>Exporter</target>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.export_form.0">
+				<source>Export</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.export_form.1">
+				<source>Export locations of this map</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.exportSettingsTitle">
+				<source>Export settings</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.exportSettingsFormatLabel">
+				<source>Export format</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.exportSettingsLimitToCategoriesCheckboxLabel">
+				<source>Limit export to certain categories</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.exportSettingsLimitToCategoriesSelectLabel">
+				<source>Categories :</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.exportSettingsLimitToCountriesCheckboxLabel">
+				<source>Limit export to certain countries</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.exportSettingsLimitToCountriesSelectLabel">
+				<source>Countries :</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.importExampleTitle">
+				<source>Your Excel file should looks like this :</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.importListCountriesTitle">
+				<source>You will find the list of the countries below :</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.importSettingsTitle">
+				<source>Import settings</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.importSettingsUpdateLabel">
+				<source>Update already existing items</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.importSettingsDeleteLabel">
+				<source>Delete existing elements not present in import file</source>
+			</trans-unit>
+
+			<trans-unit id="tl_wem_map_item.geocode.0">
+				<source>Geocode</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.geocode.1">
+				<source>Geocode the item ID %s</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.geocodeAll.0">
+				<source>Geocode</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.geocodeAll.1">
+				<source>Geocode all locations</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.geocodeAllConfirm">
+				<source>Are you sure you want to geocode all locations ?</source>
+			</trans-unit>
+
+			<trans-unit id="tl_wem_map_item.createdConfirmation">
+				<source>%s locations have been created</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.updatedConfirmation">
+				<source>%s locations have been updated</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.deletedConfirmation">
+				<source>%s locations have been deleted</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.errorsConfirmation">
+				<source>%s locations have not been imported</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.errorOnItemImport">
+				<source>Location "%s" has not been imported : %s</source>
+			</trans-unit>
+
+			<trans-unit id="tl_wem_map_item.search.0">
+				<source>Search :</source>
+			</trans-unit>
+			<trans-unit id="tl_wem_map_item.search.1">
+				<source>What are you looking for ?</source>
+			</trans-unit>
+    </body>
+  </file>
+</xliff>
