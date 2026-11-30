@@ -5,7 +5,7 @@
     <form action="<?= $this->formAction ?>" method="GET">
         <div class="geodata__filters">
             <?php foreach ($this->filters as $f): ?>
-                <?php if ('search' !== $f['name']): ?>
+                <?php if ('geodata_filter_search' !== $f['name']): ?>
                     <?php if ($f['type'] === 'select'): ?>
                         <select class="filter" name="<?= $f['name'] ?>"<?= $f['multiple'] ? ' multiple' : '' ?> placeholder="<?= array_key_exists('placeholder', $f) ? $f['placeholder'] : $f['label'] ?>">
                             <?php if (!$f['multiple']): ?>
@@ -29,7 +29,7 @@
                 <?php endif ?>
             <?php endforeach; ?>
             <?php foreach ($this->filters as $f): ?>
-                <?php if ('search' === $f['name']): ?>
+                <?php if ('geodata_filter_search' === $f['name']): ?>
                     <input class="filter" type="text" name="<?= $f['name'] ?>" value="<?= $f['value'] ?>" placeholder="<?= array_key_exists('placeholder', $f) ? $f['placeholder'] : $f['label'] ?>"/>
                 <?php endif ?>
             <?php endforeach; ?>

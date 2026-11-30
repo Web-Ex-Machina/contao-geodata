@@ -44,14 +44,6 @@ $GLOBALS['TL_DCA']['tl_module']['palettes']['wem_geodata_reader'] = '
     {protected_legend:hide},protected;
     {expert_legend:hide},guests,cssID
 ';
-$GLOBALS['TL_DCA']['tl_module']['palettes']['wem_geodata_filters'] = '
-    {title_legend},name,headline,type;
-    {config_legend},jumpTo,wem_geodata_map,wem_geodata_filters_fields,wem_geodata_hideFiltersWithNoResults;
-    {search_legend},wem_geodata_addSearch;
-    {template_legend:hide},customTpl;
-    {protected_legend:hide},protected;
-    {expert_legend:hide},guests,cssID
-';
 
 $GLOBALS['TL_DCA']['tl_module']['subpalettes']['wem_geodata_addFilters'] = 'wem_geodata_filters_fields,wem_geodata_hideFiltersWithNoResults,wem_geodata_addSearch,wem_geodata_map_filters_position';
 $GLOBALS['TL_DCA']['tl_module']['subpalettes']['wem_geodata_addList'] = 'wem_geodata_list_module,wem_geodata_map_list_position';
@@ -142,14 +134,6 @@ $GLOBALS['TL_DCA']['tl_module']['fields']['wem_geodata_addFilters'] = [
     ],
     'sql' => "char(1) NOT NULL default ''",
 ];
-$GLOBALS['TL_DCA']['tl_module']['fields']['wem_geodata_filters_module'] = [
-    'exclude' => true,
-    'inputType' => 'select',
-    'foreignKey' => 'tl_module.name',
-    'eval' => ['mandatory' => true, 'chosen' => true,],
-    'sql' => 'int(10) unsigned NOT NULL default 0',
-    'relation' => ['type' => 'hasOne', 'load' => 'lazy'],
-];
 $GLOBALS['TL_DCA']['tl_module']['fields']['wem_geodata_map_filters_position'] = [
     'exclude' => true,
     'inputType' => 'select',
@@ -180,7 +164,7 @@ $GLOBALS['TL_DCA']['tl_module']['fields']['wem_geodata_filters_fields'] = [
         'multiple' => true,
         'tl_class' => 'w50'
     ],
-    'sql' => "blob NULL'",
+    'sql' => 'blob NULL',
 ];
 $GLOBALS['TL_DCA']['tl_module']['fields']['wem_geodata_hideFiltersWithNoResults'] = [
     'exclude' => true,

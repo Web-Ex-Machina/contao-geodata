@@ -151,12 +151,18 @@ initMap =  function() {
 			for(var f in objMapFilters) {
 				marker['filter_'+f] = '';
 				markerInList['filter_'+f] = '';
-				markerInList.filter_search = $('.map__list__item[data-id='+location.id+']').text()+' '+$(getPopupHTML(location)).text();
-				marker.filter_search       = $('.map__list__item[data-id='+location.id+']').text()+' '+$(getPopupHTML(location)).text();
+				markerInList.filter_search = $('[data-id="'+location.id+'"]').filter(geodata.selectors.listItem).text()+' '+$(getPopupHTML(location)).text();
+				marker.filter_search       = $('[data-id="'+location.id+'"]').filter(geodata.selectors.listItem).text()+' '+$(getPopupHTML(location)).text();
 				// console.log(location);
 				if (location.hasOwnProperty(f)) {
 					switch(f){
-						case 'category': 
+						case 'categories':
+							if (Array.isArray(location.category)) {
+								marker['filter_'+f]       = location.category.map(function(category){return String(category.id); }).join(',');
+								markerInList['filter_'+f] = marker['filter_'+f];
+							}
+						break;
+						case 'category':
 							if (Array.isArray(location[f])) {
 								for (var category of location[f]){
 									// console.log(normalize(category.title));

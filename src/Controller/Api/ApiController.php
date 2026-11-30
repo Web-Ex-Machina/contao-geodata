@@ -6,27 +6,20 @@ namespace WEM\GeoDataBundle\Controller\Api;
 
 use Contao\Environment;
 use Contao\FilesModel;
-use Contao\CoreBundle\Fragment\Reference\FrontendModuleReference;
 use Contao\CoreBundle\Framework\ContaoFramework;
 use Contao\Model\Collection;
-use Contao\ModuleModel;
-use Contao\ModuleProxy;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
-use WEM\GeoDataBundle\Controller\Frontend\FiltersController;
+use Symfony\Component\Routing\Attribute\Route;
 use WEM\GeoDataBundle\Model\Category;
-use WEM\GeoDataBundle\Model\Map;
 use WEM\GeoDataBundle\Model\MapItem;
-use WEM\UtilsBundle\Classes\CountriesUtil;
 use WEM\UtilsBundle\Classes\StringUtil;
 
 #[Route(
     '/api/geodata',
-    name: 'wem_api_geodata',
+    name: 'wem_api_geodata_',
     defaults: ['_scope' => 'frontend', '_token_check' => false]
 )]
 #[AsController]
@@ -36,8 +29,6 @@ class ApiController
         private ContaoFramework $framework,
     ) {
         $this->framework->initialize();
-
-        // parent::__construct();
     }
 
     #[Route(
@@ -127,6 +118,8 @@ class ApiController
         $objItems = MapItem::findItems($params, $limit, $offset, $options);
 
         if ($objItems instanceof Collection) {
+            $items = [];
+
             while ($objItems->next()) {
                 $items[$objItems->id] = $this->prepareItem($objItems->current(), $locale);
             }
@@ -155,10 +148,10 @@ class ApiController
         return new JsonResponse(MapItem::countItems($params, $options), Response::HTTP_OK);
     }
 
-    protected function prepareItem(MapItem $item, string $locale = null): ?array
+    protected function prepareItem(MapItem $item, string|null $locale = null): ?array
     {
         // Return null if the item is not published
-        if ('' === $item->published) {
+        if (!$item->published) {
             return null;
         }
 
@@ -170,13 +163,18 @@ class ApiController
                 case 'categories':
                     $categories = StringUtil::deserialize($v);
                     $v = [];
-                    if ($categories && is_array($categories) && !empty($categories)) {
+                    if (\is_array($categories) && [] !== $categories) {
                         foreach ($categories as $category) {
                             $objCategory = Category::findById($category);
+
+                            if (!$objCategory) {
+                                continue;
+                            }
+
                             $marker = $objCategory->row();
 
-                            $objFile = FilesModel::findByUuid($marker['marker']);
-                            $marker['marker'] = $base . $objFile->path;
+                            $objFile = $marker['marker'] ? FilesModel::findByUuid($marker['marker']) : null;
+                            $marker['marker'] = $objFile ? $base . $objFile->path : null;
 
                             $v[] = $marker;
                         }
@@ -184,15 +182,15 @@ class ApiController
                 break;
 
                 case 'picture':
-                    if (null !== $v) {
-                        $objFile = FilesModel::findByUuid($v);
-                        $v = $base . $objFile->path;
-                    }
+                    $objFile = $v ? FilesModel::findByUuid($v) : null;
+                    $v = $objFile ? $base . $objFile->path : null;
                 break;
                 default:
                     // do nuthin
             }
         }
+
+        unset($v);
 
         return $data;
     }

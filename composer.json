@@ -17,15 +17,14 @@
         "source": "https://github.com/Web-Ex-Machina/contao-geodata"
     },
     "require": {
+        "php": "^8.2",
         "ext-json": "*",
         "ext-curl": "*",
-        "contao/core-bundle": "^5.3 || ^5.7",
+        "contao/core-bundle": "^5.3",
         "contao/manager-plugin": "^2.0",
         "terminal42/dcawizard": "^3.0 || ^4.0 || ^5.0",
         "phpoffice/phpspreadsheet": "^3.10 || ^5.9",
-        "heimrichhannot/contao-encore-contracts": "^1.0",
-        "webexmachina/contao-utils": "^2.0",
-        "symfony/ux-leaflet-map": "^2.0 || ^3.0"
+        "webexmachina/contao-utils": "^2.0"
     },
     "require-dev": {
         "contao/manager-plugin": "@stable",
@@ -33,6 +32,9 @@
         "rector/rector": "@stable",
         "phpstan/phpstan": "@stable",
         "contao/contao-rector": "dev-main"
+    },
+    "suggest": {
+        "terminal42/contao-changelanguage": "Link map items to the reader page of the current language"
     },
     "autoload":{
         "psr-4": {

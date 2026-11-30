@@ -14,7 +14,7 @@ namespace WEM\GeoDataBundle\EventListener\DataContainer;
 
 use Contao\CoreBundle\DependencyInjection\Attribute\AsCallback;
 use Contao\DataContainer;
-use WEM\GeoDataBundle\Classes\Util;
+use WEM\GeoDataBundle\Model\MapItem;
 
 class MapItemCategoryContainer extends CoreContainer
 {

@@ -24,4 +24,9 @@ abstract class Provider
     {
         $this->map = $map;
     }
+
+    /**
+     * Register the CSS / JS assets needed by the provider.
+     */
+    abstract public function loadMapAssets(): void;
 }

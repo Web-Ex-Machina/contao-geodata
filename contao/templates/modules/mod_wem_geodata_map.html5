@@ -5,7 +5,7 @@
 		</div>
 	<?php else: ?>
 		<?php if($this->filters && "above" == $this->filters_position): ?>  
-			<div class="geodata__map__filters__container"><?php echo $this->filters_html_; ?></div>
+			<div class="geodata__map__filters__container"><?php echo $this->filters_html; ?></div>
 	    <?php endif; ?>
 		<div class="geodata__map__wrapper"  style="width: <?php echo $this->config['map']['width'] ?? '100%' ?>; height:<?php echo $this->config['map']['height'] ?? '60vh;' ?>">
 			<div class="geodata__map__loading__overlay hidden">
@@ -13,29 +13,29 @@
 					<?php echo $this->trans('WEM.LOCATIONS.LABEL.mapLoading'); ?>
 				</div>
 			</div>
-			<?php if($this->filters  && "inmap" == $this->filters_position): ?>
+			<?php if($this->filters && "inmap" == $this->filters_position): ?>
 				<div class="geodata__map__filters__container">
-					<?php echo $this->filters_html_; ?>
+					<?php echo $this->filters_html; ?>
 				</div>
 			<?php endif; ?>
 			<div id="map" class="geodata__map__container" style="height:100%">
-				<?php if('rightpanel' !== $this->wem_geodata_map_list): ?>
+				<?php if('rightpanel' !== $this->list_position): ?>
 		    		<span class="geodata__map__legend__toggler btn-sm m-0 squared hidden">Legend</span>
 					<div class="geodata__map__legend">
 						<span class="close"><i class="fal fa-times"></i></span>
 					</div>
 				<?php endif; ?>
 	    	</div>
-			<?php if('rightpanel' === $this->wem_geodata_map_list): ?>
+			<?php if('rightpanel' === $this->list_position): ?>
 				<div class="geodata__map__list__container">
 					<?php echo $this->list; ?>
 				</div>
 			<?php endif; ?>
 		</div>
 		<?php if($this->filters && "below" == $this->filters_position): ?>  
-			<div class="geodata__map__filters__container"><?php echo $this->filters_html_; ?></div>
+			<div class="geodata__map__filters__container"><?php echo $this->filters_html; ?></div>
 	    <?php endif; ?>
-    	<?php if('below' === $this->wem_geodata_map_list): ?>
+    	<?php if('below' === $this->list_position): ?>
 			<?php echo $this->list; ?>
 		<?php endif; ?>
     	<script type="text/javascript">

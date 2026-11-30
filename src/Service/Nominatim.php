@@ -107,6 +107,8 @@ class Nominatim
             ];
         }
 
+        $arrResults = [];
+
         foreach ($geoloc as $result) {
             $arrResults[] = [
                 'lat' => $result['lat'],

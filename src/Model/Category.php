@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace WEM\GeoDataBundle\Model;
 
-use WEM\GeoDataBundle\Classes\Util;
+use Contao\Model\Collection;
 use WEM\UtilsBundle\Model\Model as CoreModel;
 
 /**

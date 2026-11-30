@@ -16,7 +16,6 @@ use Contao\CoreBundle\DependencyInjection\Attribute\AsCallback;
 use Contao\DataContainer;
 use Contao\Model\Collection;
 use Exception;
-use WEM\GeoDataBundle\Classes\Util;
 use WEM\GeoDataBundle\Model\Category;
 
 class MapCategoryContainer extends CoreContainer

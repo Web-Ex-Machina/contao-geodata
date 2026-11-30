@@ -1,6 +1,15 @@
 Extension "Geodata" for Contao Open Source CMS
 ========
 
+4.0.0 - unreleased
+---
+- COMPATIBILITY BREAK: This version requires Contao 5.3+ (checked against 5.7) and PHP 8.2+.
+- UPDATED: Frontend modules are now fragment controllers (map, list, reader). Legacy "wem_display_map" modules and list settings are converted by a migration; the map "list" option now needs a dedicated list module.
+- UPDATED: Ajax calls return JSON (getLocationsList: {html}, getLocationsItems: {items} with an "html" key per item, getFilters: {html}).
+- UPDATED: Frontend markup and JS use the "geodata__" CSS prefix.
+- ADDED: Public API routes (/api/geodata/...).
+- REMOVED: Dependencies on heimrichhannot/contao-encore-contracts and symfony/ux-leaflet-map.
+
 3.0.1 - 2025-09-24
 ---
 - FIXED: Warnings issues

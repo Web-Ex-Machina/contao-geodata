@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace WEM\GeoDataBundle\Model;
 
-use WEM\GeoDataBundle\Classes\Util;
 use WEM\UtilsBundle\Model\Model as CoreModel;
 
 /**

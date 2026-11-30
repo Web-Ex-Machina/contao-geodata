@@ -16,6 +16,9 @@ use Contao\CoreBundle\Controller\AbstractController;
 use Contao\DataContainer;
 use Contao\Input;
 use Contao\StringUtil;
+use Contao\System;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use WEM\GeoDataBundle\Model\Map;
 
 /**
@@ -67,7 +70,7 @@ class DownloadSampleController extends AbstractController
             )
         ) {
             foreach ($GLOBALS['TL_HOOKS']['WEMGEODATADOWNLOADLOCATIONSSAMPLE'] as $callback) {
-                $objSpreadsheetTemp = static::importStatic(
+                $objSpreadsheetTemp = System::importStatic(
                     $callback[0]
                 )->{$callback[1]}($objSpreadsheet, $arrExcelPattern, $objMap, $this);
                 

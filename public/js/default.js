@@ -27,6 +27,13 @@ geodata.callbacks         = {};
 geodata.ajax              = {};
 geodata.utils             = {};
 geodata.debug             = false;
+geodata.selectors         = {
+	list        : '.geodata__map__list__container, .geodata__map__list',
+	listWrapper : '.geodata__list__wrapper, .geodata__map__list__wrapper',
+	listItem    : '.geodata__list__item, .geodata__map__list__item',
+	filters     : '.geodata__map__filters__container',
+	filter      : '.filter',
+};
 
 
 const delay_check = 100;
@@ -43,11 +50,11 @@ window.addEventListener("load", function(e) {
 
 geodata.functions.init = function(){
 	return new Promise(function(resolve,reject){
-	    $map            = $('.map__container');
-	    $legend         = $('.map__legend');
-	    $toggleLegend   = $('.map__legend__toggler');
-	    $list           = $('.map__list');
-	    $listToggler    = $('.map__list__toggler');
+	    $map            = $('.geodata__map__container');
+	    $legend         = $('.geodata__map__legend');
+	    $toggleLegend   = $('.geodata__map__legend__toggler');
+	    $list           = $(geodata.selectors.list);
+	    $listToggler    = $('.geodata__map__list__toggler');
 	    $filters	    = null;
 	    $filtersToggler	= null;
 	    
@@ -63,8 +70,8 @@ geodata.functions.init = function(){
 	    	// geodata.utils.log('checkin list loading');
 	    	if (geodata.loaded.list === true) {
 				clearInterval(loop_list);
-		    	$list           = $('.map__list');
-		    	$listToggler    = $('.map__list__toggler');
+		    	$list           = $(geodata.selectors.list);
+		    	$listToggler    = $('.geodata__map__list__toggler');
 			    if ($list.length) {
 			    	if ($listToggler.length) {
 				    	$listToggler.bind('click', function(){
@@ -73,7 +80,7 @@ geodata.functions.init = function(){
 				    			$legend.removeClass('active');
 				    	});
 			    	}
-			    	$list.find('.map__list__item').on('click', function(e) {
+			    	$list.on('click', geodata.selectors.listItem, function(e) {
 			    		geodata.functions.selectMapItem($(this).data('id'));
 			    	});
 			    }
@@ -120,8 +127,8 @@ geodata.functions.init = function(){
 	    		geodata.functions.getFilters().then((r)=>{
 	    			geodata.utils.log('success');
 	    			geodata.utils.log(r);
-	    			$filters        = $('.map__filters');
-	    			$filtersToggler = $('.map__filters__toggler');
+	    			$filters        = $(geodata.selectors.filters);
+	    			$filtersToggler = $('.geodata__map__filters__toggler');
 				    if ($filters.length) {
 				    	if (typeof FontAwesome == 'undefined')
 				    		$filtersToggler.html('<svg fill="currentColor" viewBox="0 0 80 90" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="m 0,0 30,45 0,30 10,15 0,-45 30,-45 Z"></path></svg>');
@@ -130,16 +137,16 @@ geodata.functions.init = function(){
 				    		$filters.toggleClass('active');
 				    	});
 
-		    			geodata.filters = $filters.find('.map__filter [id^=filter_]').map((i,e)=>{return e.name}).toArray().reduce((a,v)=>({...a,[v]:''}),{})
+		    			geodata.filters = $filters.find(geodata.selectors.filter).map((i,e)=>{return geodata.utils.filterKey(e.name)}).toArray().reduce((a,v)=>({...a,[v]:''}),{})
 		    			if (geodata.filters.country === undefined) 
 				    		geodata.filters.country = '';
 		    			if (geodata.filters.city === undefined) 
 				    		geodata.filters.city = '';
 				    	
-				    	$('body').on('change keyup', '.map__filters [id=filter_country]', function(e) {
-				    		$('.map__filters [id=filter_city]').val('');
+				    	$filters.on('change', '[name="geodata_filter_country"]', function(e) {
+				    		$filters.find('[name="geodata_filter_city"]').val('');
 				    	});
-				    	$('body').on('change keyup', '.map__filters [id^=filter_]', function(e) {
+				    	$filters.on('change keyup', geodata.selectors.filter, function(e) {
 				    		geodata.functions.applyFilters();
 				    	});
 				    }
@@ -205,8 +212,8 @@ geodata.functions.getFilters = function(){
 	return new Promise(function(resolve,reject){
 	    geodata.utils.log('functions.getFilters start');
 	    geodata.ajax.getFilters().then((r)=>{
-	    	if(r.html.length > 0){
-	    		$('.map__filters__container').html(r.html);
+	    	if(r.status === 'success' && r.html){
+	    		$(geodata.selectors.filters).html(r.html);
 	    	}
 	    	resolve('functions.getFilters done');
 	    }).catch(err=>{
@@ -221,15 +228,22 @@ geodata.functions.getLocations = function(){
 	    let offset = 0;
 	    while(offset < geodata.nbItems){
 		    arrPromises.push(geodata.ajax.getLocations(offset,geodata.nbItemsPerRequest).then((r)=>{
-		    	// geodata.utils.log(r);
-		    	// append list item
-				if(r.html.length > 0){
-					for(var item of r.html)
-						$('.map__list__wrapper').append(item);
-				}
+		    	if (r.status !== 'success')
+		    		throw new Error(r.msg || 'failed to retrieve locations');
+		    	let items = r.items || [];
+		    	// append list items (each item comes with its own html), unless the list module already rendered them
+		    	let $wrapper = $(geodata.selectors.list).find(geodata.selectors.listWrapper).first();
+		    	if ($wrapper.length) {
+		    		if (items.length && $wrapper.hasClass('empty'))
+		    			$wrapper.empty().removeClass('empty');
+		    		for (let item of items) {
+		    			if (item.html && !$wrapper.find('[data-id="'+item.id+'"]').length)
+		    				$wrapper.append(item.html);
+		    		}
+		    	}
 				// append markers to map
-				geodata.locations = geodata.locations.concat(JSON.parse(r.json));
-				geodata.functions.addMarkers(JSON.parse(r.json),true,false);
+				geodata.locations = geodata.locations.concat(items);
+				geodata.functions.addMarkers(items,true,false);
 				return true;
 		    }).catch(err=>{
 		    	reject(err)
@@ -245,21 +259,21 @@ geodata.functions.getLocations = function(){
 };
 geodata.functions.getPopupHTML = function(obj){
 	return `
-		<div class="map__popup ">
-			<div class="map__popup__title map__list__item__title"> ${obj.title} </div>
+		<div class="geodata__map__popup ">
+			<div class="geodata__map__popup__title geodata__map__list__item__title"> ${obj.title} </div>
         	${obj.category.title && geodata.markers.categories.length>1 ? '<p class="opa-4 ft-l m-top-0">'+obj.category.title.toUpperCase()+'</p>':''}
         	${Array.isArray(obj.category) && geodata.markers.categories.length>1 ? '<p class="opa-4 ft-l m-top-0">'+(obj.category.map(function(c){return c.title})).join(', ').toUpperCase()+'</p>':''}
-			${obj.picture ? `<div class="map__popup__picture"><img src="${obj.picture.path}" alt="${obj.title}" /></div>` :''}
-			<div class="map__popup__infos map__list__item__text">
-				${obj.address ?'<div class="map__popup__infos__line "><i class="fa fa-map-marker-alt"></i> <span itemprop="address" itemscope itemtype="http://schema.org/PostalAddress">'+obj.address+'</span></div>':''}
-				${obj.phone	?'<div class="map__popup__infos__line"><i class="fa fa-phone"></i> <a href="tel:'+obj.phone+'">'+obj.phone+'</a></div>':''}
-				${obj.fax		?'<div class="map__popup__infos__line"><i class="fa fa-fax"></i> '+obj.fax+'</div>':''}
-				${obj.email	?'<div class="map__popup__infos__line"><i class="fa fa-envelope"></i> <a href="mailto:'+obj.email+'">'+obj.email+'</a></div>':''}
-				${obj.website	?'<div class="map__popup__infos__line"><i class="fa fa-globe"></i> <a href="'+obj.website+'" target="_blank">'+obj.website+'</a></div>':''}
+			${obj.picture ? `<div class="geodata__map__popup__picture"><img src="${obj.picture.path}" alt="${obj.title}" /></div>` :''}
+			<div class="geodata__map__popup__infos geodata__map__list__item__text">
+				${obj.address ?'<div class="geodata__map__popup__infos__line "><i class="fa fa-map-marker-alt"></i> <span itemprop="address" itemscope itemtype="http://schema.org/PostalAddress">'+obj.address+'</span></div>':''}
+				${obj.phone	?'<div class="geodata__map__popup__infos__line"><i class="fa fa-phone"></i> <a href="tel:'+obj.phone+'">'+obj.phone+'</a></div>':''}
+				${obj.fax		?'<div class="geodata__map__popup__infos__line"><i class="fa fa-fax"></i> '+obj.fax+'</div>':''}
+				${obj.email	?'<div class="geodata__map__popup__infos__line"><i class="fa fa-envelope"></i> <a href="mailto:'+obj.email+'">'+obj.email+'</a></div>':''}
+				${obj.website	?'<div class="geodata__map__popup__infos__line"><i class="fa fa-globe"></i> <a href="'+obj.website+'" target="_blank">'+obj.website+'</a></div>':''}
 			</div>
 			${obj.url	? `
-				<div class="map__popup__actions map__list__item__link">
-					<a title="<?= $GLOBALS['TL_LANG']['WEM']['LOCATIONS']['BUTTON']['READMORE'] ?>" href="${obj.url}"></a>
+				<div class="geodata__map__popup__actions geodata__map__list__item__link">
+					<a title="${obj.title}" href="${obj.url}"></a>
 				</div>
 			`:''}
 		</div>
@@ -267,100 +281,57 @@ geodata.functions.getPopupHTML = function(obj){
 };
 geodata.functions.selectMapItem = function(itemID){
 	$list.removeClass('has-selected');
-	$list.find('.map__list__item').removeClass('selected');
+	$list.find(geodata.selectors.listItem).removeClass('selected');
 	if (itemID) {
+		let $item = $list.find('[data-id="'+itemID+'"]').filter(geodata.selectors.listItem);
+		if (!$item.length)
+			return;
 		$list.addClass('has-selected');
-		$list.find('.map__list__item[data-id="'+itemID+'"]').addClass('selected').get(0).scrollIntoView({behavior: "smooth", block: 'center', inline: "nearest"});
+		$item.addClass('selected').get(0).scrollIntoView({behavior: "smooth", block: 'center', inline: "nearest"});
 	}
+};
+geodata.functions.matchFilters = function(item){
+	for (var f in geodata.filters) {
+		let value = geodata.filters[f];
+		if (value === '' || value === null || (Array.isArray(value) && value.length === 0))
+			continue;
+
+		let itemValue = item['filter_'+f];
+		if ('undefined' === typeof itemValue || itemValue === null)
+			return false;
+
+		if (f == 'search') {
+			if (itemValue.search(new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),'i')) == -1)
+				return false;
+			continue;
+		}
+
+		// Item values can be a comma separated list (categories for example)
+		let itemValues = String(itemValue).split(',');
+		let values = (Array.isArray(value) ? value : [value]).map(v => geodata.utils.normalize(String(v)));
+		if (!values.some(v => itemValues.includes(v)))
+			return false;
+	}
+	return true;
 };
 geodata.functions.applyFilters = function(){
 	geodata.utils.log('geodata.functions.applyFilters');
-	$filters.find('[id^=filter_]').each(function(){
-		geodata.filters[this.name] = this.value;
+	$filters.find(geodata.selectors.filter).each(function(){
+		geodata.filters[geodata.utils.filterKey(this.name)] = $(this).val() ?? '';
 	});
 	if (geodata.filters['country'] !== undefined && geodata.filters['country'] == '')
 		geodata.filters['city'] = '';
 	geodata.utils.log(geodata.filters);
-	geodata.markers.current = geodata.markers.all.filter( item => {
-		var match = true;
-		// geodata.utils.log(item);
-		for(var f in geodata.filters){
-			if (f == "search" || f == "category") {
-				if (geodata.filters[f] !== '' && item['filter_'+f].search(new RegExp(geodata.filters[f],'i')) == -1)
-					match = false;
-			} else { // input search code
-				if (geodata.filters[f] !== '' && item['filter_'+f] !== geodata.filters[f]){
-					if("undefined" !== typeof item['filter_'+f] && -1 != item['filter_'+f].indexOf(',')){
-						var values = item['filter_'+f].split(',');
-						match = values.includes(geodata.filters[f]);
-					}else{
-						match = false;
-					}
-				}
-			}
-		}
-		return match;
-	});
-	// geodata.utils.log("==========");
-	// geodata.utils.log(geodata.markersInList.all);
-	geodata.markersInList.current = geodata.markersInList.all.filter( item => {
-		var match = true;
-		for(var f in geodata.filters){
-			if (f == "search" || f == "category") {
-				if (geodata.filters[f] !== '' && item['filter_'+f].search(new RegExp(geodata.filters[f],'i')) == -1){
-					match = false;
-					return false;
-				}
-			} else { // input search code
-				if (geodata.filters[f] !== '' && item['filter_'+f] !== geodata.filters[f]){
-					if("undefined" !== typeof item['filter_'+f] && -1 != item['filter_'+f].indexOf(',')){
-						var values = item['filter_'+f].split(',');
-						match = values.includes(geodata.filters[f]);
-						return match;
-					}else{
-						match = false;
-						return false;
-					}
-				}
-			}
-		}
-		return match;
-	});
-	// geodata.utils.log(geodata.markersInList.current);
+
+	geodata.markers.current = geodata.markers.all.filter(item => geodata.functions.matchFilters(item));
+	geodata.markersInList.current = geodata.markersInList.all.filter(item => geodata.functions.matchFilters(item));
 
 	geodata.markersInList.all.forEach(item=>{
-		var item1 = $('.location[data-id="'+item.id+'"]');
-		var item2 = $('.map__list__item[data-id="'+item.id+'"]');
-		if(-1 === geodata.markersInList.current.indexOf(item)){
-			if(item1)
-				item1.addClass('hidden');
-			if(item2)
-				item2.addClass('hidden');
-		}else{
-			if(item1)
-				item1.removeClass('hidden');
-			if(item2)
-				item2.removeClass('hidden');
-		}
+		let $item = $('[data-id="'+item.id+'"]').filter(geodata.selectors.listItem);
+		$item.toggleClass('hidden', -1 === geodata.markersInList.current.indexOf(item));
 	});
-	
-	geodata.callbacks.applyFilters().then((r)=>{
-		// geodata.loaded.filters = false;
-		// geodata.functions.check_filters();
-		geodata.ajax.getFilters(geodata.filters.country!='' ? geodata.filters.country:false).then((r)=>{
-			geodata.utils.log(r);
-			if(r.status == 'success' && r.html){
-				let $html = $(r.html);
-				if ($html.hasClass('map__panel')) {
-					$html = $html.find('.map__filters__wrapper');
-					$filters.find('.map__filters__wrapper').wrap('<div></div>').html($html)
-					$filters.find('.map__filters__wrapper').unwrap();
-				} else {
-					$filters.replaceWith($html);
-				}
-			}
-		})	
-	});
+
+	geodata.callbacks.applyFilters();
 };
 
 geodata.callbacks.applyFilters = function(){
@@ -459,6 +430,7 @@ geodata.ajax.getLocationsList = function(){
 };
 
 geodata.utils.normalize = function(str = ''){return str.toLowerCase().replace(/ |\.|\'/g,'_'); }
+geodata.utils.filterKey = function(name = ''){return name.replace(/^geodata_filter_/,'').replace(/\[\]$/,''); }
 geodata.utils.log = function(log = ''){
 	if (geodata.debug === true)
 		console.log(log);

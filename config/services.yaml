@@ -6,7 +6,7 @@ services:
 
   WEM\GeoDataBundle\:
     resource: ../src/
-    exclude: ../src/{ContaoManager,DependencyInjection,Module}
+    exclude: ../src/{ContaoManager,DependencyInjection,Model}
 
   wem.geodata.service.google_maps:
     class: WEM\GeoDataBundle\Service\GoogleMaps

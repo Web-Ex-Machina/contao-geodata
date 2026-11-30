@@ -46,19 +46,21 @@ class ReaderController extends ModuleController
         $this->request = $request;
         $this->loadMap();
 
-        $this->mapitem = $this->findItem();
+        $item = $this->findItem();
 
-        if (!$this->mapitem) {
+        if (null === $item) {
             throw new PageNotFoundException('Page not found: '.Environment::get('uri'));
         }
 
-        if (Input::post('TL_AJAX') && (int) $this->model->id === (int) Input::post('module')) {
+        $this->mapitem = $item;
+
+        if ($this->isAjaxRequest()) {
             $this->handleAjaxRequests();
         }
 
         if ($this->model->overviewPage && ($overviewPage = PageModel::findById($this->model->overviewPage))) {
             $template->referer = $this->contentUrlGenerator->generate($overviewPage);
-            $template->back = $this->model->customLabel ?: $GLOBALS['TL_LANG']['MSC']['newsOverview'];
+            $template->back = $this->model->customLabel ?: ($GLOBALS['TL_LANG']['MSC']['goBack'] ?? '');
         }
 
         // Overwrite the page metadata
@@ -101,10 +103,9 @@ class ReaderController extends ModuleController
         }
 
         // Update the JSON+LD "searchIndexer" setting
-        $pageSchema = $responseContext->get(JsonLdManager::class)->getGraphForSchema(JsonLdManager::SCHEMA_CONTAO)->get(ContaoPageSchema::class);
-
-        if ($this->mapitem->searchIndexer) {
-            $pageSchema['searchIndexer'] = $this->mapitem->searchIndexer;
+        if ($this->mapitem->searchIndexer && $responseContext?->has(JsonLdManager::class)) {
+            $pageSchema = $responseContext->get(JsonLdManager::class)->getGraphForSchema(JsonLdManager::SCHEMA_CONTAO)->get(ContaoPageSchema::class);
+            $pageSchema->setSearchIndexer($this->mapitem->searchIndexer);
         }
 
         // Add the articles
@@ -114,14 +115,25 @@ class ReaderController extends ModuleController
         return $template->getResponse();
     }
 
-    protected function findItem(): ?MapItem
+    protected function findItem(): MapItem|null
     {
-        $item = MapItem::findByIdOrAlias(Input::get('auto_item'));
+        $alias = Input::get('auto_item', false, true);
 
-        if ($item) {
-            return $item;
+        if (null === $alias || '' === $alias) {
+            return null;
         }
 
-        return null;
+        $item = MapItem::findByIdOrAlias($alias);
+
+        // Only display published items of the configured map (unless previewing)
+        if (
+            !$item instanceof MapItem
+            || (int) $item->pid !== (int) $this->map->id
+            || (!$item->isPublishedForTimestamp() && !System::getContainer()->get('contao.security.token_checker')->isPreviewMode())
+        ) {
+            return null;
+        }
+
+        return $item;
     }
 }

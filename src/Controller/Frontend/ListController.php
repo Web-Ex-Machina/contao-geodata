@@ -25,16 +25,6 @@ class ListController extends ModuleController
 {
     public const TYPE = 'wem_geodata_list';
 
-    protected ?array $config = [];
-
-    protected ?int $page = 0;
-
-    protected ?int $limit = 0;
-
-    protected ?int $offset = 0;
-
-    protected array $options = [];
-
     public function __construct() 
     {
         parent::__construct();
@@ -53,80 +43,56 @@ class ListController extends ModuleController
 
         // Maximum number of items
         if ($this->model->numberOfItems > 0) {
-            $this->limit = $this->model->numberOfItems;
+            $this->limit = (int) $this->model->numberOfItems;
         }
 
         $template->items = [];
+        $template->moduleId = $this->model->id;
 
         // Retrieve filters
-        if ([] !== $_GET || [] !== $_POST) {
-            foreach (array_keys($_GET) as $f) {
-                if (!str_contains($f, 'geodata_filter_')) {
-                    continue;
-                }
+        $this->applyRequestFilters();
 
-                if (Input::get($f)) {
-                    $this->config[str_replace('geodata_filter_', '', $f)] = Input::get($f);
-                }
-            }
-
-            foreach (array_keys($_POST) as $f) {
-                if (!str_contains($f, 'geodata_filter_')) {
-                    continue;
-                }
-
-                if (Input::post($f)) {
-                    $this->config[str_replace('geodata_filter_', '', $f)] = Input::post($f);
-                }
-            }
+        if ($this->isAjaxRequest()) {
+            $this->handleAjaxRequests();
         }
 
-        // Retrieve filters
         $template->filters = $this->getFiltersModule();
 
         // Get the total number of items
-        $intTotal = $this->countItems();
+        $total = $this->countItems();
 
-        if ($intTotal < 1) {
+        if ($total < 1) {
             return $template->getResponse();
         }
 
-        $this->page = 1;
-        $total = $intTotal - $this->offset;
-
         // Split the results
-        if ($this->model->perPage > 0 && (!isset($this->model->limit) || $this->model->numberOfItems > $this->model->perPage)) {
+        if ($this->model->perPage > 0 && (null === $this->limit || $this->limit > $this->model->perPage)) {
             // Adjust the overall limit
-            if (isset($this->limit)) {
-                $total = min($this->model->limit, $total);
+            if (null !== $this->limit) {
+                $total = min($this->limit, $total);
             }
 
             // Get the current page
             $id = 'page_n'.$this->model->id;
-            $this->page = Input::get($id) ? (int) Input::get($id) : 1;
+            $page = (int) (Input::get($id) ?? 1);
 
             // Do not index or cache the page if the page number is outside the range
-            if ($this->page < 1 || $this->page > max(ceil($total / $this->model->perPage), 1)) {
+            if ($page < 1 || $page > max(ceil($total / $this->model->perPage), 1)) {
                 throw new PageNotFoundException('Page not found: '.Environment::get('uri'));
             }
 
             // Set limit and offset
-            $this->limit = $this->model->perPage;
-            $this->offset += (max($this->page, 1) - 1) * $this->model->perPage;
-            $skip = (int) $this->model->skipFirst;
+            $this->limit = (int) $this->model->perPage;
+            $this->offset = ($page - 1) * $this->model->perPage;
 
             // Overall limit
-            if ($this->model->offset + $this->model->limit > $total + $skip) {
-                $this->model->limit = $total + $skip - $this->model->offset;
+            if ($this->offset + $this->limit > $total) {
+                $this->limit = $total - $this->offset;
             }
 
             // Add the pagination menu
             $objPagination = new Pagination($total, $this->model->perPage, Config::get('maxPaginationLinks'), $id);
             $template->pagination = $objPagination->generate("\n  ");
-        }
-
-        if (Input::post('TL_AJAX') && (int) $this->model->id === (int) Input::post('module')) {
-            $this->handleAjaxRequests();
         }
 
         $objItems = $this->findItems();
@@ -135,8 +101,6 @@ class ListController extends ModuleController
         if ($objItems instanceof Collection) {
             $template->items = $this->parseItems($objItems);
         }
-
-        $template->moduleId = $this->model->id;
 
         return $template->getResponse();
     }

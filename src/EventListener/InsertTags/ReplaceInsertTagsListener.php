@@ -14,6 +14,7 @@ namespace WEM\GeoDataBundle\EventListener\InsertTags;
 
 use Contao\CoreBundle\DependencyInjection\Attribute\AsHook;
 use Contao\Database;
+use Contao\Input;
 use WEM\GeoDataBundle\Model\MapItem;
 
 #[AsHook('replaceInsertTags')]

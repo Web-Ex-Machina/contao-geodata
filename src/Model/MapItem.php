@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace WEM\GeoDataBundle\Model;
 
 use Contao\Controller;
+use Contao\Model\Collection;
 use DateTime;
 use WEM\UtilsBundle\Model\Model as CoreModel;
 
@@ -169,7 +170,7 @@ class MapItem extends CoreModel
 
     public function isPublishedForTimestamp(int|null $timestamp = null): bool
     {
-        $timestamp ?? (new DateTime())->getTimestamp();
+        $timestamp ??= (new DateTime())->getTimestamp();
 
         return $this->published
             && (empty($this->publishedAt) || (! empty($this->publishedAt) && (int) $this->publishedAt < $timestamp))

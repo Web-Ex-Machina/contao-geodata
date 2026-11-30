@@ -194,11 +194,17 @@ geodata.functions.addMarker = function(latLng, options={'icon':geodata.markers.c
 			for(var f in geodata.filters) {
 				marker['filter_'+f] = '';
 				markerInList['filter_'+f] = '';
-				markerInList.filter_search = $('.map__list__item[data-id='+location.id+']').text()+' '+$(geodata.functions.getPopupHTML(location)).text();
-				marker.filter_search       = $('.map__list__item[data-id='+location.id+']').text()+' '+$(geodata.functions.getPopupHTML(location)).text();
+				markerInList.filter_search = $('[data-id="'+location.id+'"]').filter(geodata.selectors.listItem).text()+' '+$(geodata.functions.getPopupHTML(location)).text();
+				marker.filter_search       = $('[data-id="'+location.id+'"]').filter(geodata.selectors.listItem).text()+' '+$(geodata.functions.getPopupHTML(location)).text();
 				if (location.hasOwnProperty(f)) {
 					switch(f){
-						case 'category': 
+						case 'categories':
+							if (Array.isArray(location.category)) {
+								marker['filter_'+f]       = location.category.map(function(category){return String(category.id); }).join(',');
+								markerInList['filter_'+f] = marker['filter_'+f];
+							}
+						break;
+						case 'category':
 							if (Array.isArray(location[f])) {
 								for (var category of location[f]){
 									// geodata.utils.log(normalize(category.title));
@@ -243,11 +249,11 @@ geodata.functions.addMarker = function(latLng, options={'icon':geodata.markers.c
 geodata.functions.selectMapItem = function(itemID){
 	$list.removeClass('has-selected');
 	$map.find('.leaflet-marker-pane').removeClass('has-selected');
-	$list.find('.map__list__item').removeClass('selected');
+	$list.find('.geodata__map__list__item').removeClass('selected');
 	$map.find('.leaflet-marker-pane .leaflet-marker-icon').removeClass('selected');
 	if (itemID) {
 		$list.addClass('has-selected');
-		$list.find('.map__list__item[data-id="'+itemID+'"]').addClass('selected').get(0).scrollIntoView({behavior: "smooth", block: 'center', inline: "nearest"});
+		$list.find('.geodata__map__list__item[data-id="'+itemID+'"]').addClass('selected').get(0).scrollIntoView({behavior: "smooth", block: 'center', inline: "nearest"});
 		var marker = geodata.markers.all.filter(function(marker){
 		    return marker.locationID == itemID
 		});

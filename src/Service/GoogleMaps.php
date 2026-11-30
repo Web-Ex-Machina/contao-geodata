@@ -6,7 +6,6 @@ namespace WEM\GeoDataBundle\Service;
 
 use Contao\Config;
 use Exception;
-use Override;
 use WEM\GeoDataBundle\Model\Map;
 use WEM\GeoDataBundle\Model\MapItem;
 use WEM\UtilsBundle\Classes\Encryption;

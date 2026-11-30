@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace WEM\GeoDataBundle\Controller\Frontend;
 
 use Contao\CoreBundle\Controller\FrontendModule\AbstractFrontendModuleController;
+use Contao\CoreBundle\Exception\ResponseException;
 use Contao\CoreBundle\Routing\ContentUrlGenerator;
-use Contao\Config;
 use Contao\ContentModel;
 use Contao\Controller;
 use Contao\FilesModel;
@@ -14,11 +14,11 @@ use Contao\FrontendTemplate;
 use Contao\Input;
 use Contao\Model\Collection;
 use Contao\ModuleModel;
+use Contao\PageModel;
 use Contao\System;
 use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use WEM\GeoDataBundle\Model\Category;
@@ -26,7 +26,7 @@ use WEM\GeoDataBundle\Model\Map;
 use WEM\GeoDataBundle\Model\MapItem;
 use WEM\GeoDataBundle\Model\MapItemAttributeValue;
 use WEM\GeoDataBundle\Model\MapItemCategory;
-use WEM\GeoDataBundle\Service\Leaflet;
+use WEM\GeoDataBundle\Service\Provider;
 use WEM\UtilsBundle\Classes\CountriesUtil;
 use WEM\UtilsBundle\Classes\DcaUtil;
 use WEM\UtilsBundle\Classes\StringUtil;
@@ -42,10 +42,14 @@ abstract class ModuleController extends AbstractFrontendModuleController
     protected Map $map;
     protected ModuleModel $model;
     protected Request $request;
-    protected Leaflet $service;
+    protected Provider $service;
 
-    protected ?array $baseConfig = [];
+    protected array $config = [];
+    protected array $baseConfig = [];
     protected array $filters = [];
+    protected int|null $limit = 0;
+    protected int $offset = 0;
+    protected array $options = [];
 
     public function __construct() 
     {
@@ -242,25 +246,19 @@ abstract class ModuleController extends AbstractFrontendModuleController
         $strContinent = CountriesUtil::getCountryContinent($strCountry);
         $arrItem['country'] = [
             'code' => $strCountry,
-            'name' => $arrCountries[$arrItem['country']]
+            'name' => $arrCountries[$arrItem['country']] ?? $arrCountries[$strCountry] ?? '',
         ];
         $arrItem['continent'] = [
             'code' => $strContinent,
-            'name' => $strContinent !== null ? $GLOBALS['TL_LANG']['CONTINENT'][$strContinent] : ''
+            'name' => $strContinent !== null ? ($GLOBALS['TL_LANG']['CONTINENT'][$strContinent] ?? $strContinent) : '',
         ];
-        $strContent = '';
-        $objElement = ContentModel::findPublishedByPidAndTable($arrItem['id'], 'tl_wem_map_item');
-        if ($objElement !== null) {
-            while ($objElement->next()) {
-                $strContent .= $this->getContentElement($objElement->current());
-            }
-        }
 
-        $arrItem['content'] = $strContent;
+        $arrItem['content'] = $this->getContent($objItem);
+
         // get attributes
         $arrItem['attributes'] = [];
         $attributes = MapItemAttributeValue::findItems(['pid' => $arrItem['id']]);
-        if ($attributes instanceof \WEM\GeoDataBundle\Model\Collection) {
+        if ($attributes instanceof Collection) {
             while ($attributes->next()) {
                 $arrItem['attributes'][$attributes->attribute] = [
                     'attribute' => $attributes->attribute,
@@ -269,14 +267,17 @@ abstract class ModuleController extends AbstractFrontendModuleController
             }
         }
 
-        // Build the item URL
+        // Build the item URL (only if the map has a reader page)
         $objMap = Map::findById($arrItem['pid']);
+        $objPage = $objMap?->jumpTo ? PageModel::findById($objMap->jumpTo) : null;
 
-        $objPage = $this->getUrl(
-            $objItem, 
-            [], 
-            $blnAbsolute ? UrlGeneratorInterface::ABSOLUTE_PATH : UrlGeneratorInterface::RELATIVE_PATH
-        );
+        if ($objPage instanceof PageModel) {
+            $arrItem['url'] = $this->getUrl(
+                $objItem,
+                [],
+                $blnAbsolute ? UrlGeneratorInterface::ABSOLUTE_URL : UrlGeneratorInterface::ABSOLUTE_PATH
+            );
+        }
 
         // HOOK: add custom logic
         if (
@@ -285,7 +286,7 @@ abstract class ModuleController extends AbstractFrontendModuleController
             )
         ) {
             foreach ($GLOBALS['TL_HOOKS']['WEMGEODATAGETLOCATION'] as $callback) {
-                $arrItem = static::importStatic($callback[0])->{$callback[1]}($arrItem, $objMap, $objPage, $this);
+                $arrItem = System::importStatic($callback[0])->{$callback[1]}($arrItem, $objMap, $objPage, $this);
             }
         }
 
@@ -331,7 +332,7 @@ abstract class ModuleController extends AbstractFrontendModuleController
         $objTemplate = new FrontendTemplate($this->model->wem_geodata_item_template);
         $objTemplate->setData($objItem->row());
 
-        if ('' !== $objItem->cssClass) {
+        if ($objItem->cssClass) {
             $strClass = ' '.$objItem->cssClass.$strClass;
         }
 
@@ -349,11 +350,11 @@ abstract class ModuleController extends AbstractFrontendModuleController
         $strContinent = CountriesUtil::getCountryContinent($strCountry);
         $objTemplate->country = [
             'code' => $strCountry,
-            'name' => $arrCountries[$objItem->country]
+            'name' => $arrCountries[$objItem->country] ?? $arrCountries[$strCountry] ?? '',
         ];
         $objTemplate->continent = [
             'code' => $strContinent,
-            'name' => $strContinent !== null ? $GLOBALS['TL_LANG']['CONTINENT'][$strContinent] : ''
+            'name' => $strContinent !== null ? ($GLOBALS['TL_LANG']['CONTINENT'][$strContinent] ?? $strContinent) : '',
         ];
 
         // Format Address
@@ -371,7 +372,7 @@ abstract class ModuleController extends AbstractFrontendModuleController
         }
 
         // Parse the URL if we have a jumpTo configured
-        if ($objItem->getRelated('pid')->jumpTo) {
+        if ($objItem->getRelated('pid')?->jumpTo) {
             $objTemplate->jumpTo = $this->getUrl($objItem);
         }
 
@@ -420,11 +421,13 @@ abstract class ModuleController extends AbstractFrontendModuleController
             return;
         }
 
-        if (0 === $this->model->wem_geodata_map) {
+        $map = (int) $this->model->wem_geodata_map ? Map::findById($this->model->wem_geodata_map) : null;
+
+        if (null === $map) {
             throw new Exception($GLOBALS['TL_LANG']['WEM']['GEODATA']['ERR']['mapCannotBeInitialized']);
         }
 
-        $this->map = Map::findById($this->model->wem_geodata_map);
+        $this->map = $map;
 
         switch ($this->map->mapProvider) {
             case Map::MAP_PROVIDER_LEAFLET:
@@ -437,6 +440,8 @@ abstract class ModuleController extends AbstractFrontendModuleController
                 throw new Exception($GLOBALS['TL_LANG']['WEM']['GEODATA']['ERR']['serviceCannotBeInitialized']);
         }
 
+        $this->service->loadMap($this->map);
+
         $this->config = [
             'pid' => $this->map->id,
             'published' => 1,
@@ -448,6 +453,7 @@ abstract class ModuleController extends AbstractFrontendModuleController
     {
         if ($this->model->wem_geodata_addFilters) {
             // Retrieve filters
+            $this->filters = [];
             $this->buildFilters();
 
             // Add search filter
@@ -459,24 +465,15 @@ abstract class ModuleController extends AbstractFrontendModuleController
             $objTemplate->moduleId = $this->model->id;
 
             // Define where the form is redirected
-            if ($this->model->jumpTo) {
-                $page = PageModel::findById($this->model->jumpTo);
-                $objTemplate->formAction = $this->contentUrlGenerator->generate($page);
+            if ($this->model->jumpTo && ($page = PageModel::findById($this->model->jumpTo))) {
+                $objTemplate->formAction = $this->cug->generate($page);
             } else {
-                $objTemplate->formAction = $this->request->getRequestUri();
+                $objTemplate->formAction = $this->request->getPathInfo();
             }
 
             // Reset link
             if ($this->config !== $this->baseConfig) {
                 $objTemplate->formReset = $this->request->getPathInfo();
-            }
-
-            if (
-                Input::post('TL_AJAX') 
-                && (int) $this->model->id === (int) Input::post('module')
-                && 'getFilters' === Input::post('action')
-            ) {
-                return new Response($objTemplate->parse(), Response::HTTP_OK);
             }
 
             return $objTemplate->parse();
@@ -503,14 +500,45 @@ abstract class ModuleController extends AbstractFrontendModuleController
         return '';
     }
 
-    protected function countItems(): int
+    protected function countItems(array|null $config = null): int
     {
-        return MapItem::countItems($this->config);
+        return MapItem::countItems($config ?? $this->config);
     }
 
-    protected function findItems(): Collection
+    protected function findItems(): Collection|null
     {
-        return MapItem::findItems($this->config, (int) $this->limit ?: 0, (int) $this->offset ?: 0, $this->options);
+        return MapItem::findItems($this->config, (int) $this->limit, $this->offset, $this->options);
+    }
+
+    /**
+     * Retrieve a filter value, from the query string or from the POST data (ajax requests).
+     */
+    protected function getRequestValue(string $key): mixed
+    {
+        return Input::get($key) ?? Input::post($key);
+    }
+
+    /**
+     * Add the "geodata_filter_*" values sent in the request to the items config.
+     */
+    protected function applyRequestFilters(): void
+    {
+        $keys = array_unique(array_merge(
+            array_keys($this->request->query->all()),
+            array_keys($this->request->request->all())
+        ));
+
+        foreach ($keys as $f) {
+            if (!str_starts_with((string) $f, 'geodata_filter_')) {
+                continue;
+            }
+
+            $value = $this->getRequestValue((string) $f);
+
+            if (null !== $value && '' !== $value && [] !== $value) {
+                $this->config[str_replace('geodata_filter_', '', (string) $f)] = $value;
+            }
+        }
     }
 
     /**
@@ -556,35 +584,79 @@ abstract class ModuleController extends AbstractFrontendModuleController
     }
 
     /**
-     * Catch Ajax Requests.
+     * Whether the current request is an ajax request targeting this module.
      */
-    protected function handleAjaxRequests(): Response
+    protected function isAjaxRequest(): bool
+    {
+        return Input::post('TL_AJAX') && (int) $this->model->id === (int) Input::post('module');
+    }
+
+    /**
+     * Catch Ajax Requests.
+     *
+     * Fragment controllers cannot replace the page response by returning one,
+     * so the JSON response is sent by throwing a ResponseException.
+     *
+     * Available actions:
+     *  - getLocationsList  : {status, html} - the HTML of the whole list module
+     *  - getLocationsItems : {status, items, count} - items data, each one with an "html" key
+     *  - countLocations    : {status, count}
+     *  - getFilters        : {status, html} - the HTML of the filters
+     *
+     * @throws ResponseException
+     */
+    protected function handleAjaxRequests(): never
     {
         try {
+            $this->applyRequestFilters();
+
             switch (Input::post('action')) {
                 case 'getLocationsList':
-                    return new Response($this->getListModule(), Response::HTTP_OK);
+                    $arrResponse = [
+                        'status' => 'success',
+                        'html' => $this->getListModule(),
+                    ];
                     break;
+
                 case 'getLocationsItems':
-                    $this->buildFilters();
                     $this->limit = Input::post('limit') ? (int) Input::post('limit') : 50;
                     $this->offset = Input::post('offset') ? (int) Input::post('offset') : 0;
                     $objItems = $this->findItems();
 
-                    if (!$objItems) {
-                        return new Response("No items", Response::HTTP_NO_CONTENT);
-                    }
-
                     $arrItems = [];
-                    while ($objItems->next()) {
-                        $arrItems[$objItems->id] = $this->parseItem($objItems->current());
+                    if ($objItems instanceof Collection) {
+                        while ($objItems->next()) {
+                            $objItem = $objItems->current();
+                            $arrItem = $this->formatItem($objItem);
+                            $arrItem['html'] = $this->parseItem($objItem);
+                            $arrItems[] = $arrItem;
+                        }
                     }
 
-                    return new JsonResponse($arrItems, Response::HTTP_OK);
+                    $arrResponse = [
+                        'status' => 'success',
+                        'items' => $arrItems,
+                        'count' => \count($arrItems),
+                    ];
                     break;
+
+                case 'countLocations':
+                    $arrResponse = [
+                        'status' => 'success',
+                        'count' => $this->countItems(),
+                    ];
+                    break;
+
+                case 'getFilters':
+                    $arrResponse = [
+                        'status' => 'success',
+                        'html' => $this->getFiltersModule(),
+                    ];
+                    break;
+
                 default:
                     throw new Exception(\sprintf(
-                        $GLOBALS['TL_LANG']['WEM']['LOCATIONS']['ERROR']['unknownAjaxRequest'],
+                        $GLOBALS['TL_LANG']['WEM']['LOCATIONS']['ERROR']['unknownAjaxRequest'] ?? 'Unknown ajax request: %s',
                         Input::post('action')
                     ));
             }
@@ -592,7 +664,6 @@ abstract class ModuleController extends AbstractFrontendModuleController
             $arrResponse = [
                 'status' => 'error',
                 'msg' => $exception->getMessage(),
-                'trace' => $exception->getTrace(),
             ];
         }
 
@@ -601,7 +672,11 @@ abstract class ModuleController extends AbstractFrontendModuleController
             'contao.csrf.token_manager'
         )->getDefaultTokenValue();
 
-        return new JsonResponse($arrResponse, Response::HTTP_OK);
+        $response = new JsonResponse(null, Response::HTTP_OK);
+        $response->setEncodingOptions(JsonResponse::DEFAULT_ENCODING_OPTIONS | JSON_INVALID_UTF8_SUBSTITUTE);
+        $response->setData($arrResponse);
+
+        throw new ResponseException($response);
     }
 
     /**
@@ -609,13 +684,13 @@ abstract class ModuleController extends AbstractFrontendModuleController
      */
     protected function getFilters(): array
     {
-        return StringUtil::deserialize($this->model->wem_geodata_filters_fields);
+        return StringUtil::deserialize($this->model->wem_geodata_filters_fields, true);
     }
 
     /**
      * Retrieve filter options
      */
-    protected function getFilterOptions(string $f): Collection
+    protected function getFilterOptions(string $f): Collection|null
     {
         return MapItem::findItems($this->baseConfig, 0, 0, ['group' => $f]);
     }
@@ -654,30 +729,33 @@ abstract class ModuleController extends AbstractFrontendModuleController
             'type' => $field['inputType'],
             'name' => $fName,
             'label' => $field['label'][0] ?? $f,
-            'value' => Input::get($fGet) ?: '',
+            'value' => $this->getRequestValue($fGet) ?: '',
             'options' => [],
             'multiple' => DcaUtil::isFieldMultiple($field),
         ];
 
         switch ($field['inputType']) {
             case 'select':
+                $options = [];
+
                 if (\array_key_exists('options_callback', $field) && \is_array($field['options_callback'])) {
                     $strClass = $field['options_callback'][0];
                     $strMethod = $field['options_callback'][1];
 
-                    $callback = new $strClass();
+                    $callback = System::importStatic($strClass);
                     $options = $callback->{$strMethod}($this->map);
                 } elseif (\array_key_exists('options_callback', $field) && \is_callable($field['options_callback'])) {
                     $options = $field['options_callback']($this);
                 } else {
-                    $opts = $field['options'];
+                    $opts = $field['options'] ?? [];
 
-                    if (is_array($opts) && !empty($opts)) {
+                    if (\is_array($opts) && [] !== $opts) {
 
                         // There are two types of array 
                         // classic key - value
                         // contao arr[value] - arr[label]
-                        if (\is_array(array_first($opts)) && \array_key_exists('value', array_first($opts))) {
+                        $firstOption = $opts[array_key_first($opts)];
+                        if (\is_array($firstOption) && \array_key_exists('value', $firstOption)) {
                             foreach($opts as $opt) {
                                 $options[$opt['value']] = $opt['label'];
                             }
@@ -793,17 +871,25 @@ abstract class ModuleController extends AbstractFrontendModuleController
             return;
         }
 
-        if (null !== Input::get($fName) && '' !== Input::get($fName)) {
-            $this->config[$f] = Input::get($fName);
+        $value = $this->getRequestValue($fGet);
+        if (null !== $value && '' !== $value && [] !== $value) {
+            $this->config[$f] = $value;
         }
 
         $this->filters[] = $filter;
     }
 
-    protected function isOptionSelected(string $f, string|int $v, bool $multiple = false) {
+    protected function isOptionSelected(string $f, string|int $v, bool $multiple = false): bool
+    {
+        $value = $this->getRequestValue($f);
+
+        if (null === $value) {
+            return false;
+        }
+
         return $multiple
-            ? (null !== Input::get($f) && \in_array((string) $v, Input::get($f ?? []), true))
-            : (null !== Input::get($f) && Input::get($f) === (string) $v)
+            ? \in_array((string) $v, array_map('strval', (array) $value), true)
+            : (string) $value === (string) $v
         ;
     }
 
@@ -816,16 +902,17 @@ abstract class ModuleController extends AbstractFrontendModuleController
                 'name' => 'geodata_filter_search',
                 'label' => $GLOBALS['TL_LANG']['WEM']['GEODATA']['search'] ?? 'Search',
                 'placeholder' => $GLOBALS['TL_LANG']['WEM']['GEODATA']['searchPlaceholder'] ?? 'Search',
-                'value' => Input::get('geodata_filter_search') ?: '',
+                'value' => $this->getRequestValue('geodata_filter_search') ?: '',
             ];
 
-            if ('' !== Input::get('geodata_filter_search') && null !== Input::get('geodata_filter_search')) {
-                $this->config['geodata_filter_search'] = StringUtil::formatKeywords(Input::get('geodata_filter_search'));
+            $search = $this->getRequestValue('geodata_filter_search');
+            if (\is_string($search) && '' !== $search) {
+                $this->config['search'] = StringUtil::formatKeywords($search);
             }
         }
     }
 
-    protected function shouldBeSkipped($statement): bool
+    protected function shouldBeSkipped(string $statement): bool
     {
         if (!$this->model->wem_geodata_hideFiltersWithNoResults) {
             return false;

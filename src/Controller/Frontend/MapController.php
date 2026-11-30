@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace WEM\GeoDataBundle\Controller\Frontend;
 
 use Contao\CoreBundle\DependencyInjection\Attribute\AsFrontendModule;
+use Contao\Model\Collection;
 use Contao\ModuleModel;
 use Contao\Template;
 use Contao\System;
-use Contao\Input;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -35,22 +35,25 @@ class MapController extends ModuleController
         $this->request = $request;
         $this->loadMap();
 
-        if (Input::post('TL_AJAX') && (int) $this->model->id === (int) Input::post('module')) {
-            $this->handleAjaxRequests();
-        }
-
-        $this->service->loadMapAssets();
-
-        $blnLoadInAjax = (int) $this->model->wem_geodata_map_nbItemsToForceAjaxLoading === 0
-            ? false
-            : $nbItems > (int) $this->model->wem_geodata_map_nbItemsToForceAjaxLoading;
-
         $this->config['onlyWithCoords'] = 1;
         $this->limit = 0;
         $this->offset = 0;
         $this->options = [];
 
-        $arrLocations = [];
+        // Apply the filters sent in the request
+        $this->applyRequestFilters();
+
+        if ($this->isAjaxRequest()) {
+            $this->handleAjaxRequests();
+        }
+
+        $this->service->loadMapAssets();
+
+        $nbItems = $this->countItems();
+        $nbItemsToForceAjaxLoading = (int) $this->model->wem_geodata_map_nbItemsToForceAjaxLoading;
+        $blnLoadInAjax = 0 !== $nbItemsToForceAjaxLoading && $nbItems > $nbItemsToForceAjaxLoading;
+
+        $arrItems = [];
         $arrMarkers = [];
         $strFilters = '';
 
@@ -58,7 +61,7 @@ class MapController extends ModuleController
         if (!$blnLoadInAjax) {
             // Get locations
             $objItems = $this->findItems();
-            $arrItems = $this->formatItems($objItems);
+            $arrItems = $objItems instanceof Collection ? $this->formatItems($objItems) : [];
 
             // Now we retrieved all the locations, we will regroup the close ones into one
             $arrMarkers = $this->buildMarkers($arrItems);
@@ -67,11 +70,12 @@ class MapController extends ModuleController
             $strFilters = $this->getFiltersModule();
         }
 
-        $template->nbItems = $this->countItems();
-        $template->nbItemsPerRequest = (int) $this->model->wem_geodata_map_nbItemsToForceAjaxLoading;
+        $template->blnLoadInAjax = $blnLoadInAjax;
+        $template->nbItems = $nbItems;
+        $template->nbItemsPerRequest = $nbItemsToForceAjaxLoading;
         $template->list = $this->getListModule();
-        $template->list_module = $this->model->wem_geodata_addList ? $this->model->wem_geodata_list_module : null;
-        $template->filters_module = $this->model->wem_geodata_addFilters ? $this->model->wem_geodata_filters_module : null;
+        $template->list_position = $this->model->wem_geodata_addList ? $this->model->wem_geodata_map_list_position : 'nolist';
+        $template->filters = (bool) $this->model->wem_geodata_addFilters;
         $template->filters_html = $strFilters;
         $template->filters_position = $this->model->wem_geodata_map_filters_position;
         $template->categories = $this->getCategories();

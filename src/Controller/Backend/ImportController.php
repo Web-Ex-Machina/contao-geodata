@@ -98,7 +98,7 @@ class ImportController extends AbstractController
             )
         ) {
             foreach ($GLOBALS['TL_HOOKS']['WEMGEODATADISPLAYLOCATIONSSAMPLE'] as $callback) {
-                [$arrTh, $arrTd] = static::importStatic(
+                [$arrTh, $arrTd] = System::importStatic(
                     $callback[0]
                 )->{$callback[1]}($arrTh, $arrTd, $arrExcelPattern, $objMap, $this);
             }
@@ -195,17 +195,17 @@ class ImportController extends AbstractController
 
         ) {
             foreach ($GLOBALS['TL_HOOKS']['WEMGEODATAIMPORTLOCATIONS'] as $callback) {
-                static::importStatic(
+                System::importStatic(
                     $callback[0]
                 )->{$callback[1]}($arrUploaded, $arrExcelPattern, $updateExistingItems, $deleteExistingItems, $objMap, $this);
 
                 System::setCookie('BE_PAGE_OFFSET', 0, 0);
-                $this->reload();
+                Controller::reload();
             }
         }
 
         foreach ($arrUploaded as $strFile) {
-            $objFile = new File($strFile, true);
+            $objFile = new File($strFile);
             $spreadsheet = IOFactory::load(
                 System::getContainer()->getParameter('kernel.project_dir') . '/' . $objFile->path
             );
@@ -304,6 +304,7 @@ class ImportController extends AbstractController
 
             foreach ($arrLocations as $k => $arrLocation) {
                 try {
+                    $objLocation = null;
                     $blnCreated = false;
                     $blnUpdated = false;
                     $arrLocation['alias'] = $arrLocation['alias'] ?? StringUtil::generateAlias(
@@ -322,7 +323,7 @@ class ImportController extends AbstractController
                             ++$intCreated;
                             $blnCreated = true;
                         } else {
-                            $objLocation = $objLocation->next();
+                            $objLocation = $objLocation->current();
                             ++$intUpdated;
                             $blnUpdated = true;
                         }
@@ -353,7 +354,7 @@ class ImportController extends AbstractController
                     Message::addError(
                         \sprintf(
                             $GLOBALS['TL_LANG']['tl_wem_map_item']['errorOnItemImport'],
-                            $objLocation->title,
+                            $objLocation?->title ?? $arrLocation['title'] ?? '',
                             $e->getMessage()
                         )
                     );

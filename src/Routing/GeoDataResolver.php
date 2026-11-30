@@ -30,14 +30,15 @@ class GeoDataResolver implements ContentUrlResolverInterface
 
         $pageAdapter = $this->framework->getAdapter(PageModel::class);
         $archiveAdapter = $this->framework->getAdapter(Map::class);
-        $locale = $this->requestStack->getCurrentRequest()->getLocale();
+        $locale = $this->requestStack->getCurrentRequest()?->getLocale();
 
         $objMaster = $pageAdapter->findById((int) $archiveAdapter->findById($content->pid)?->jumpTo);
         
-        if ($objMaster) {
-            $objTarget = (new PageFinder())->findAssociatedForLanguage($objMaster, $locale);
-        } else {
-            $objTarget = $objMaster;
+        $objTarget = $objMaster;
+
+        // Use the page associated to the current language if terminal42/contao-changelanguage is installed
+        if ($objMaster && $locale && class_exists(PageFinder::class)) {
+            $objTarget = (new PageFinder())->findAssociatedForLanguage($objMaster, $locale) ?? $objMaster;
         }
 
         // Link to the default page
